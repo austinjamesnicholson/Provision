@@ -1,12 +1,22 @@
-# Provision V1
-A static, local-first grocery tracker with generic demo data. No API keys or cloud account required.
+# Provision
 
-## Publish and install
-Upload only the files inside this ZIP to the root of your GitHub Pages repository.
-Open the Pages URL in Safari and use Share → Add to Home Screen.
-Open the installed app before importing, so the list is saved where you will use it.
+A shared grocery-list PWA that follows your usual store route and tracks purchase history and estimated perishable shelf life.
 
-## Restore your own list
-In the installed app, open Settings → Restore JSON backup and select your private JSON file.
-This replaces the current data on that installation. Back up any changes you want to keep first.
-Do not upload private JSON backups to GitHub. Data and backups are device-local, not synced.
+Provision now uses **ChatGPT Sites**, ChatGPT sign-in, and a Sites-managed D1 database. It does not require Supabase.
+
+The application lives in [`sites/provision`](sites/provision). Its interface is in `public/app.html`, `public/css/styles.css`, and `public/js/app.js`. Shared sync is in `public/js/cloud.js`; the API is in `app/api/household/route.ts` and database access is in `lib/household.mjs`.
+
+See [CLOUD_SETUP.md](CLOUD_SETUP.md) for sharing, backups, and verification limits.
+
+## Development
+
+```powershell
+cd sites/provision
+npm ci
+npm test
+npm run build
+```
+
+See the starter's [runtime guide](sites/provision/README.md) for local ChatGPT test sign-in and local D1 migrations. `npm run dev` serves the app locally. This source uses the Sites build and publishing workflow, rather than direct GitHub Pages hosting.
+
+Do not commit private grocery backups, runtime state, or credentials.
