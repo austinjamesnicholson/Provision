@@ -31,9 +31,12 @@
       if (element) element.textContent = message;
     }
   }
-  function repaint() {
+  function hasOpenEditor() {
+    return $('modal').open || window.provisionHasListQuantityDraft?.();
+  }
+  function repaint(force=false) {
     if (!ready && $('modal').open) closeModal();
-    if (!$('modal').open) render();
+    if (!ready || force || !hasOpenEditor()) render();
     setStatus(status);
   }
   function lock(message) {
@@ -73,11 +76,29 @@
       }
       throw Error('Conflicting changes');
     }
-    function mergeRows(before, mine, theirs) {
+    function mergeItem(before,mine,theirs){
+      if(!before||!mine||!theirs)return mergeValue(before,mine,theirs);
+      const {listAddition:baseActivity,...baseItem}=before;
+      const {listAddition:localActivity,...localItem}=mine;
+      const {listAddition:remoteActivity,...remoteItem}=theirs;
+      const result={...mergeValue(baseItem,localItem,remoteItem)};
+      if(result.status==='idle')return result;
+      let activity;
+      if(equal(baseActivity,localActivity))activity=remoteActivity;
+      else if(equal(baseActivity,remoteActivity))activity=localActivity;
+      else {
+        const localTime=localActivity?.updatedAt||localActivity?.date||'';
+        const remoteTime=remoteActivity?.updatedAt||remoteActivity?.date||'';
+        activity=localTime>remoteTime?localActivity:remoteActivity;
+      }
+      if(activity)result.listAddition=activity;
+      return result;
+    }
+    function mergeRows(before, mine, theirs, mergeRow=mergeValue) {
       const map = rows => new Map(rows.map(row=>[row.id,row]));
       const [b,m,t] = [before,mine,theirs].map(map);
       const ids = new Set([...t.keys(),...m.keys(),...b.keys()]);
-      const rows = [...ids].map(id=>mergeValue(b.get(id),m.get(id),t.get(id))).filter(Boolean);
+      const rows = [...ids].map(id=>mergeRow(b.get(id),m.get(id),t.get(id))).filter(Boolean);
       // Preserve route ordering changes through the normal conflict path.
       if (equal(before,mine)) return theirs;
       if (equal(before,theirs)) return mine;
@@ -86,7 +107,8 @@
     try {
       const result = {};
       for (const key of Object.keys(base)) {
-        if (key==='items' || key==='history') result[key]=mergeRows(base[key],local[key],remote[key]);
+        if (key==='items') result[key]=mergeRows(base[key],local[key],remote[key],mergeItem);
+        else if (key==='history') result[key]=mergeRows(base[key],local[key],remote[key]);
         else result[key]=mergeValue(base[key],local[key],remote[key]);
       }
       if(!result.items.every(item=>result.sections.some(section=>section.id===item.section)))return null;
@@ -150,7 +172,7 @@
         else install(row);
       }
       ready = true;
-      if (state.dirty && row.revision !== state.revision && !conflict && !$('modal').open) {
+      if (state.dirty && row.revision !== state.revision && !conflict && !hasOpenEditor()) {
         const merged = state.base && mergeDocuments(state.base,state.data,row.data);
         if (merged) {
           state.revision = row.revision; state.base = clone(row.data);
@@ -159,7 +181,7 @@
       }
       if (conflict) {
         setStatus('Sync conflict · open Settings to resolve');
-      } else if (state.dirty && !$('modal').open) {
+      } else if (state.dirty && !hasOpenEditor()) {
         const snapshot = clone(state.data);
         const saved = await query(client.from(TABLE).update({
           data:snapshot, revision:state.revision+1, updated_at:new Date().toISOString()
@@ -174,10 +196,10 @@
           setStatus(state.dirty ? 'Changes saved on device · syncing' : 'Family list synced');
           if (state.dirty) schedule();
         }
-      } else if (!state.dirty && row.revision !== state.revision && !$('modal').open) {
+      } else if (!state.dirty && row.revision !== state.revision && !hasOpenEditor()) {
         install(row); setStatus('Family list synced'); repaint(); return;
       } else if (!state.dirty) setStatus('Family list synced');
-      if (changed || membersChanged || conflict) repaint();
+      if (changed || membersChanged || conflict) repaint(changed);
     } catch (error) {
       if (token === epoch) lock('Unable to verify access. Reconnect and try again.');
     } finally {
