@@ -89,13 +89,21 @@
         if (key==='items' || key==='history') result[key]=mergeRows(base[key],local[key],remote[key]);
         else result[key]=mergeValue(base[key],local[key],remote[key]);
       }
-      return result.items.every(item=>result.sections.some(section=>section.id===item.section)) ? result : null;
+      if(!result.items.every(item=>result.sections.some(section=>section.id===item.section)))return null;
+      // A concurrent category rename must not leave new or edited rows pointing to a removed category.
+      const removedCategories=base.categories.filter(category=>!result.categories.includes(category));
+      if(result.items.some(item=>removedCategories.includes(item.category)) ||
+         result.history.some(trip=>trip.lines.some(line=>removedCategories.includes(line.category))))return null;
+      return result;
     } catch { return null; }
   }
   function install(row) {
     state = {revision:row.revision,data:clone(row.data),base:clone(row.data),dirty:false};
     db = clone(row.data); conflict = false; persist();
   }
+  window.provisionCurrentMember = () => ready && user && account
+    ? {userId:user.id,username:account.username}
+    : null;
   window.provisionCloudSave = () => {
     if (!ready || !state) return false;
     state.data = clone(db); state.dirty = true;
