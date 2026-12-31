@@ -1,4 +1,4 @@
-﻿# Provision
+# Provision
 
 Provision is a grocery and household shopping tracker with a shared family list backed by AtHomeDB (Supabase).
 
@@ -11,7 +11,23 @@ Provision is a grocery and household shopping tracker with a shared family list 
 5. Open Settings, generate an invitation code and send it to an approved family member. The recipient chooses Join family and enters the code. Each code can be used once and expires after seven days. Generate a separate code for each person.
 6. Everyone can edit the same list, catalog and shopping history. Settings lists the members. The family administrator can remove members, and other members can leave.
 
-Username-only accounts use an internal, non-deliverable login identifier. There is no email-based password recovery for them. Keep the password somewhere safe.
+Username-only accounts use an internal, non-deliverable login identifier.
+
+## Passwords and recovery
+
+- In Settings under Account security, select **Change password** to change your password while signed in.
+- Select **Generate recovery code** and keep it privately. Each code can be used once. Generating a new one replaces the previous code.
+- If you forget your password, select **Forgot password?** on the sign-in screen and enter your username or email, recovery code and new password.
+- If a user loses their code, the Supabase project administrator can verify their identity and issue a replacement valid for 24 hours. Copy their user ID from the provision_accounts table, open the Supabase SQL Editor, replace the example ID below, and run the query. Share the resulting code privately with that user.
+
+```sql
+select provision_private.issue_password_recovery(
+  'REPLACE_WITH_USER_ID'::uuid,
+  now() + interval '24 hours'
+);
+```
+
+Changing or resetting an existing AtHomeDB email account's password also changes its password in other apps using that account.
 
 ## Approve or deny accounts
 
