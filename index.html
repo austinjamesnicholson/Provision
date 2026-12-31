@@ -4,7 +4,8 @@
 .section-emoji-input{display:flex;align-items:center;gap:10px}.section-emoji-input input{width:76px;text-align:center;font-size:24px;flex:none}.section-emoji-input small{font-size:12px}.section-emoji-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(42px,1fr));gap:6px;margin-top:12px}.section-emoji-grid button{border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:10px;min-height:44px;font-size:24px;line-height:1;padding:5px}.section-emoji-grid button[aria-pressed="true"]{background:var(--soft);border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}.section-emoji-grid button:hover{border-color:var(--accent)}.section-dialog-heading{margin-bottom:12px}
 .shopping-item{min-height:78px;padding:7px 11px;gap:10px}.shopping-item .itemtext{padding:7px 0}.shopping-item-name{display:block;font-size:16px;font-weight:650;line-height:1.25}.shopping-item .itemtext small{font-size:12px;line-height:1.35;margin-top:4px;overflow-wrap:anywhere}.shopping-qty{display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:54px;max-width:32%;padding:6px 9px;border-radius:9px;background:var(--soft);color:var(--ink);font-size:22px;font-weight:750;line-height:1.15;font-variant-numeric:tabular-nums;overflow-wrap:anywhere;text-align:center}.shopping-qty small{font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.5px;margin-bottom:3px}.category-edit-row{padding:10px 0;border-bottom:1px solid var(--line)}.category-edit-row:last-of-type{border-bottom:0}.category-edit-row .btn{min-height:38px;padding:6px 12px}
 .shopping-item{gap:8px}.shopping-item .itemtext{flex:1;min-width:0}.shopping-qty{margin:0;flex:none;width:68px;max-width:68px;padding:5px 4px;background:var(--bg);border:1px solid var(--line);border-radius:10px}.shopping-qty-input{width:100%;min-width:0;text-align:center;border:0;background:transparent;color:var(--ink);font-size:22px;font-weight:750;font-variant-numeric:tabular-nums;line-height:1.25;appearance:textfield;-moz-appearance:textfield;padding:0}.shopping-qty-input::-webkit-inner-spin-button,.shopping-qty-input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}.shopping-cart-button{display:flex;flex:none;flex-direction:column;align-items:center;justify-content:center;gap:3px;width:76px;min-height:56px;border-radius:10px;border:1px solid var(--accent);background:var(--accent);color:var(--paper);font-size:11px;font-weight:650;line-height:1.15;padding:6px 3px}.shopping-cart-button .cart-symbol{font-size:24px;line-height:1}.shopping-cart-button.in-cart{background:var(--soft);border-color:var(--line);color:var(--ink)}.shopping-item-edit-mark{font-size:13px;color:var(--muted);display:inline-block;margin-left:4px}.shopping-item .itemtext small[data-attribution]{line-height:1.35}@media(max-width:360px){.shopping-qty{width:59px;max-width:59px}.shopping-cart-button{width:66px;font-size:10px}.shopping-item{gap:6px;padding:7px 8px}}
-</style></head><body><header><div class="brand"><div><div class="eyebrow">Household essentials</div><h1>Provision<span style="color:#a6c49c">.</span></h1><div id="cloud-indicator" style="font-size:11px;color:#c3d2bf;max-width:220px" aria-live="polite">Device-only mode</div></div><select id="store" class="store" aria-label="Store"><option value="grocery">Grocery store</option><option value="hardware">Hardware store</option></select></div></header><main id="main"></main><nav><div class="navinner" id="nav"></div></nav><dialog id="modal"></dialog><div id="toast" class="toast" hidden></div><script src="seed.js"></script><script>
+.shopping-item-icon{flex:none;width:39px;height:39px;display:grid;place-items:center;border-radius:12px;background:var(--soft);font-size:28px;line-height:1}.catalog-item-icon{display:inline-block;font-size:19px;margin-right:4px;vertical-align:middle}.shopping-cart-dock{position:sticky;top:8px;z-index:4;display:flex;align-items:center;justify-content:space-between;width:100%;padding:9px 14px;margin:12px 0;background:var(--paper);border:1px solid var(--line);border-radius:14px;box-shadow:0 3px 12px #17231e15;text-align:left;gap:10px}.cart-dock-text{display:flex;flex-direction:column;gap:2px;min-width:0}.cart-dock-text strong{font-size:17px}.cart-dock-text small{font-size:12px}.cart-dock-icon{flex:none;display:flex;align-items:center;gap:6px;color:var(--accent)}.cart-dock-icon span:first-child{display:inline-block;font-size:40px;line-height:1;transform-origin:bottom center}.cart-dock-preview{display:flex;gap:3px;font-size:19px;max-width:96px;overflow:hidden}.flying-grocery{position:fixed;z-index:40;pointer-events:none;font-size:34px;line-height:1;filter:drop-shadow(0 3px 5px #182d2455);will-change:transform,opacity}.cart-dock-pop{animation:cart-land .38s cubic-bezier(.2,.8,.3,1)}@keyframes cart-land{0%,100%{transform:scale(1)}45%{transform:scale(1.25) rotate(-8deg)}70%{transform:scale(.94) rotate(4deg)}}@media(max-width:380px){.shopping-item-icon{width:30px;height:34px;font-size:23px}.cart-dock-preview{max-width:60px}.shopping-item{gap:5px}.shopping-cart-button{width:64px}.shopping-qty{width:58px;max-width:58px}}@media(prefers-reduced-motion:reduce){.cart-dock-pop{animation:none}}
+</style></head><body><header><div class="brand"><div><div class="eyebrow">Household essentials</div><h1>Provision<span style="color:#a6c49c">.</span></h1><div id="cloud-indicator" style="font-size:11px;color:#c3d2bf;max-width:220px" aria-live="polite">Device-only mode</div></div><select id="store" class="store" aria-label="Store"><option value="grocery">Grocery store</option><option value="hardware">Hardware store</option></select></div></header><main id="main"></main><nav><div class="navinner" id="nav"></div></nav><dialog id="modal"></dialog><div id="toast" class="toast" hidden></div><script src="seed.js"></script><script src="item-icons.js"></script><script>
 const KEY='provision-v1';let db;try{db=JSON.parse(localStorage.getItem(KEY))||structuredClone(SEED)}catch{db=structuredClone(SEED)};let page='list',filter='active',query='',catalogQuery='';const $=id=>document.getElementById(id),esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,9),today=()=>{let d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`},fmt=d=>d?new Date(d+'T12:00:00').toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'}):'Never recorded',money=v=>Number(v).toLocaleString('en-US',{style:'currency',currency:'USD'});let toastTimer;function toast(t){$('toast').textContent=t;$('toast').hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').hidden=true,2500)}function save(){if(window.provisionCloudSave)return window.provisionCloudSave();try{localStorage.setItem(KEY,JSON.stringify(db));return true}catch{toast('Storage failed. Export a backup.');return false}}function update(){save();render()}function sections(){return db.sections.filter(s=>s.store===db.store)}function storeItems(){return db.items.filter(i=>sections().some(s=>s.id===i.section))}function item(id){return db.items.find(i=>i.id===id)}function go(p){commitFocusedQuantity();page=p;query='';catalogQuery='';render();window.scrollTo(0,0)}$('store').value=db.store;$('store').onchange=e=>{db.store=e.target.value;query='';catalogQuery='';update()};function render(){ const gate=window.provisionGate?window.provisionGate():'<div class="panel">Checking sign-in…</div>'; $('store').hidden=Boolean(gate); if(gate){$('nav').innerHTML='';$('main').innerHTML=gate;return;} $('store').value=db.store;$('nav').innerHTML=[['list','☷','List'],['catalog','▦','Items'],['home','⌂','At home'],['history','◷','History'],['settings','⚙','Settings']].map(([p,icon,n])=>`<button class="${page===p?'on':''}" onclick="go('${p}')"><span>${icon}</span>${n}</button>`).join('');$('main').innerHTML=({list:listPage,catalog:catalogPage,home:homePage,history:historyPage,settings:settingsPage}[page])()}
 function groupRows(items){
   return sections().map(s=>{
@@ -18,24 +19,35 @@ function itemAttribution(i){
     ?`Added by ${addition.username} · ${fmt(addition.date)}`
     :'Added by unknown · Date unknown';
 }
+function itemIcon(i){
+  const section=db.sections.find(s=>s.id===i.section);
+  return i.emoji||suggestedItemIcon(i.name,section?.name,section?.emoji);
+}
 function row(i){
   const done=i.status==='cart';
   const hasPrice=i.price!==null&&i.price!==undefined&&i.price!==''&&Number.isFinite(Number(i.price));
   return `<div class="item shopping-item">
+    <span class="shopping-item-icon" aria-hidden="true">${esc(itemIcon(i))}</span>
     <button class="itemtext" aria-label="Edit ${esc(i.name)}" onclick="editItem('${i.id}')">
       <span class="shopping-item-name ${done?'doneText':''}">${esc(i.name)}<span class="shopping-item-edit-mark" aria-hidden="true">✎</span></span>
       ${hasPrice?`<small>Last price ${esc(money(i.price))}</small>`:''}
       <small data-attribution>${esc(itemAttribution(i))}</small>
     </button>
     <label class="shopping-qty"><small>Qty</small><input class="shopping-qty-input" type="number" min="0.01" step="any" inputmode="decimal" required aria-label="Quantity for ${esc(i.name)}" title="Edit quantity" value="${esc(i.qty)}" data-item-id="${esc(i.id)}" data-saved-value="${esc(i.qty)}" onchange="changeListQty('${i.id}',this)" onkeydown="quantityKey(event,this)"></label>
-    <button type="button" class="shopping-cart-button ${done?'in-cart':''}" aria-label="${done?'Return to shopping list':'Add to cart'}: ${esc(i.name)}" aria-pressed="${done}" title="${done?'Remove from cart':'Add to cart'}" onclick="toggleCart('${i.id}')"><span class="cart-symbol" aria-hidden="true">🛒</span><span>${done?'In cart':'Add to cart'}</span></button>
+    <button type="button" class="shopping-cart-button ${done?'in-cart':''}" aria-label="${done?'Return to shopping list':'Add to cart'}: ${esc(i.name)}" aria-pressed="${done}" title="${done?'Remove from cart':'Add to cart'}" onclick="toggleCart('${i.id}',this)"><span class="cart-symbol" aria-hidden="true">🛒</span><span>${done?'In cart':'Add to cart'}</span></button>
   </div>`;
 }
 function listEstimate(active){
   const known=active.filter(i=>i.price!==null&&i.price!==undefined&&i.price!==''&&Number.isFinite(Number(i.price))&&Number.isFinite(Number(i.qty)));
   return {count:known.length,total:known.reduce((sum,i)=>sum+Number(i.price)*Number(i.qty),0)};
 }
-function listPage(){let a=storeItems(),active=a.filter(i=>i.status!=='idle'),cart=active.filter(i=>i.status==='cart'),needed=active.length-cart.length,visible=active.filter(i=>(filter==='active'?i.status==='needed':filter==='cart'?i.status==='cart':true)&&i.name.toLowerCase().includes(query.toLowerCase()));let estimate=listEstimate(active);return `<div class="flex between"><div><h2>Shopping list</h2><small>Your usual route, in order.</small></div><button class="btn primary" onclick="quickAdd()">＋ Add</button></div><div class="panel rowgap"><div class="flex between"><div><div class="stat">${needed} <small style="font-size:13px;font-weight:400">to buy</small></div><small>${cart.length} in cart</small></div><div style="text-align:right"><div class="stat" id="list-estimate">${estimate.count?money(estimate.total):'—'}</div><small id="list-price-count">${estimate.count} of ${active.length} priced</small></div></div><div class="progress"><div style="width:${active.length?cart.length/active.length*100:0}%"></div></div><button class="btn primary wide rowgap" ${cart.length?'':'disabled style="opacity:.45"'} onclick="checkout()">Finish shopping · ${cart.length}</button></div><input class="search" placeholder="Find on list…" value="${esc(query)}" oninput="searchList(this.value)"><div class="tabs">${[['active','To buy'],['all','All on list'],['cart','In cart']].map(([v,n])=>`<button class="${filter===v?'on':''}" onclick="filter='${v}';render()">${n}</button>`).join('')}</div><div id="listrows">${groupRows(visible)||'<div class="empty">Nothing here. Add items from your saved catalog.</div>'}</div>`}
+function cartDock(cart){
+  return `<button class="shopping-cart-dock" onclick="filter='cart';render()" aria-label="View cart, ${cart.length} items">
+    <span class="cart-dock-text"><strong>Shopping cart · ${cart.length}</strong><small>${cart.length?'Great work! Keep shopping.':'Add items to fill your cart.'}</small></span>
+    <span class="cart-dock-icon" aria-hidden="true"><span id="cart-animation-target">🛒</span><span class="cart-dock-preview">${cart.slice(-4).map(i=>esc(itemIcon(i))).join(' ')}</span></span>
+  </button>`;
+}
+function listPage(){let a=storeItems(),active=a.filter(i=>i.status!=='idle'),cart=active.filter(i=>i.status==='cart'),needed=active.length-cart.length,visible=active.filter(i=>(filter==='active'?i.status==='needed':filter==='cart'?i.status==='cart':true)&&i.name.toLowerCase().includes(query.toLowerCase()));let estimate=listEstimate(active);return `<div class="flex between"><div><h2>Shopping list</h2><small>Your usual route, in order.</small></div><button class="btn primary" onclick="quickAdd()">＋ Add</button></div>${cartDock(cart)}<div class="panel rowgap"><div class="flex between"><div><div class="stat">${needed} <small style="font-size:13px;font-weight:400">to buy</small></div><small>${cart.length} in cart</small></div><div style="text-align:right"><div class="stat" id="list-estimate">${estimate.count?money(estimate.total):'—'}</div><small id="list-price-count">${estimate.count} of ${active.length} priced</small></div></div><div class="progress"><div style="width:${active.length?cart.length/active.length*100:0}%"></div></div><button class="btn primary wide rowgap" ${cart.length?'':'disabled style="opacity:.45"'} onclick="checkout()">Finish shopping · ${cart.length}</button></div><input class="search" placeholder="Find on list…" value="${esc(query)}" oninput="searchList(this.value)"><div class="tabs">${[['active','To buy'],['all','All on list'],['cart','In cart']].map(([v,n])=>`<button class="${filter===v?'on':''}" onclick="filter='${v}';render()">${n}</button>`).join('')}</div><div id="listrows">${groupRows(visible)||'<div class="empty">Nothing here. Add items from your saved catalog.</div>'}</div>`}
 function searchList(v){query=v;let a=storeItems().filter(i=>i.status!=='idle'&&(filter==='active'?i.status==='needed':filter==='cart'?i.status==='cart':true)&&i.name.toLowerCase().includes(v.toLowerCase()));$('listrows').innerHTML=groupRows(a)||'<div class="empty">No matching items.</div>'}function stampListAddition(i){
   const member=window.provisionCurrentMember?.();
   if(member)i.listAddition={userId:member.userId,username:member.username,date:today(),updatedAt:new Date().toISOString()};
@@ -49,12 +61,45 @@ function setItemStatus(i,status){
   }
   i.status=status;
 }
-function toggleCart(id){
+function toggleCart(id,button){
   commitFocusedQuantity();
   const i=item(id);
   if(!i||i.status==='idle')return;
-  setItemStatus(i,i.status==='cart'?'needed':'cart');
+  const adding=i.status==='needed';
+  const icon=itemIcon(i);
+  const origin=adding?button?.closest('.shopping-item')?.querySelector('.shopping-item-icon')?.getBoundingClientRect():null;
+  setItemStatus(i,adding?'cart':'needed');
   update();
+  if(adding)animateItemToCart(icon,origin);
+}
+function animateItemToCart(icon,origin){
+  const target=$('cart-animation-target');
+  if(!origin||!target||window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  const end=target.getBoundingClientRect();
+  const x=origin.left+origin.width/2,y=origin.top+origin.height/2;
+  const dx=end.left+end.width/2-x,dy=end.top+end.height/2-y;
+  const flyer=document.createElement('span');
+  flyer.className='flying-grocery';
+  flyer.setAttribute('aria-hidden','true');
+  flyer.textContent=icon;
+  flyer.style.left=x+'px';flyer.style.top=y+'px';
+  document.body.append(flyer);
+  const land=()=>{
+    flyer.remove();
+    const cart=$('cart-animation-target');
+    if(!cart)return;
+    cart.classList.remove('cart-dock-pop');
+    void cart.offsetWidth;
+    cart.classList.add('cart-dock-pop');
+  };
+  if(typeof flyer.animate!=='function'){land();return;}
+  const flight=flyer.animate([
+    {transform:'translate(-50%,-50%) scale(1)',opacity:1},
+    {transform:`translate(calc(-50% + ${dx*.5}px),calc(-50% + ${dy*.5-45}px)) scale(1.2) rotate(-12deg)`,opacity:1,offset:.5},
+    {transform:`translate(calc(-50% + ${dx}px),calc(-50% + ${dy}px)) scale(.3) rotate(10deg)`,opacity:.75}
+  ],{duration:650,easing:'cubic-bezier(.2,.65,.3,1)',fill:'forwards'});
+  flight.onfinish=land;
+  flight.oncancel=()=>flyer.remove();
 }
 function addItem(id){
   const i=item(id);
@@ -107,6 +152,7 @@ function applyItemEdits(existing,data){
   const wasActive=target.status!=='idle';
   const changed=status!==target.status||Object.entries(details).some(([key,value])=>String(target[key]??'')!==String(value??''));
   Object.assign(target,details);
+  if(!target.emoji)target.emoji=itemIcon(target);
   setItemStatus(target,status);
   if(wasActive&&status!=='idle'&&changed)stampListAddition(target);
   if(!existing)db.items.push(target);
@@ -125,7 +171,7 @@ function catalogTable(items){
           const dateLabel=date&&!isNaN(date)?`${esc(date.toLocaleDateString(undefined,{month:'short',day:'numeric'}))} <span class="date-year">${date.getFullYear()}</span>`:'—';
           const life=Number(i.life)>0?`${esc(i.life)} d`:'—';
           const onList=i.status!=='idle';
-          return `<tr><th scope="row">${esc(i.name)}</th><td>${esc(price)}</td><td>${dateLabel}</td><td>${life}</td><td><div class="catalog-actions"><button class="btn" aria-label="Edit ${esc(i.name)}" onclick="editItem('${i.id}')">Edit</button><button class="btn ${onList?'':'primary'}" aria-label="${onList?'Already on list':'Add to list'}: ${esc(i.name)}" onclick="addItem('${i.id}')" ${onList?'disabled':''}>${onList?'Added':'+ Add'}</button></div></td></tr>`;
+          return `<tr><th scope="row"><span class="catalog-item-icon" aria-hidden="true">${esc(itemIcon(i))}</span>${esc(i.name)}</th><td>${esc(price)}</td><td>${dateLabel}</td><td>${life}</td><td><div class="catalog-actions"><button class="btn" aria-label="Edit ${esc(i.name)}" onclick="editItem('${i.id}')">Edit</button><button class="btn ${onList?'':'primary'}" aria-label="${onList?'Already on list':'Add to list'}: ${esc(i.name)}" onclick="addItem('${i.id}')" ${onList?'disabled':''}>${onList?'Added':'+ Add'}</button></div></td></tr>`;
         }).join('')}</tbody>
       </table></div>`;
   }).join('')||'<div class="empty">No matching saved items.</div>';
