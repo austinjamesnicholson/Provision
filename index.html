@@ -57,8 +57,41 @@ dialog.quick-add-dialog[open]{
   .catalog-table .date-year{display:block}
 }
 @media(max-height:340px){dialog.quick-add-dialog[open]{gap:5px;padding:8px}.quick-heading h2{font-size:18px}.quick-close{height:36px;width:36px}.quick-footer{padding-top:5px}}
+.variety-editor{margin:12px 0;padding:12px;border:1px solid var(--line);border-radius:12px;min-width:0}.variety-editor legend{padding:0 4px;font-size:14px;font-weight:650;color:var(--ink)}.variety-editor p{font-size:13px;margin:0 0 8px}.variety-row{padding:8px 0;border-bottom:1px solid var(--line);margin-bottom:8px}.variety-name-row{display:flex;align-items:center;gap:8px}.variety-name-row input{flex:1;min-width:0}.variety-remove{flex:none;width:44px;font-size:20px;padding:4px}.variety-row label{margin:6px 0 0}.variety-row select{margin-top:4px}
 </style></head><body><main id="main"></main><nav><div class="navinner" id="nav"></div></nav><dialog id="modal"></dialog><div id="toast" class="toast" hidden></div><script src="seed.js"></script><script src="item-icons.js"></script><script src="cart-sounds.js"></script><script>
 const KEY='provision-v1';let db;try{db=JSON.parse(localStorage.getItem(KEY))||structuredClone(SEED)}catch{db=structuredClone(SEED)};let page='list',filter='active',query='',catalogQuery='';const $=id=>document.getElementById(id),esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,9),today=()=>{let d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`},fmt=d=>d?new Date(d+'T12:00:00').toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'}):'Never recorded',money=v=>Number(v).toLocaleString('en-US',{style:'currency',currency:'USD'});let toastTimer;function toast(t){$('toast').textContent=t;$('toast').hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').hidden=true,2500)}function save(){if(window.provisionCloudSave)return window.provisionCloudSave();try{localStorage.setItem(KEY,JSON.stringify(db));return true}catch{toast('Storage failed. Export a backup.');return false}}function update(){save();render()}function sections(){return db.sections.filter(s=>s.store==='grocery')}function storeItems(){return db.items.filter(i=>sections().some(s=>s.id===i.section))}function item(id){return db.items.find(i=>i.id===id)}function go(p){commitFocusedQuantity();page=p;query='';catalogQuery='';render();window.scrollTo(0,0)}function render(){ const gate=window.provisionGate?window.provisionGate():'<div class="panel">Checking sign-in…</div>'; if(gate){$('nav').innerHTML='';$('main').innerHTML=gate;return;} $('nav').innerHTML=[['list','☷','List'],['catalog','▦','Items'],['home','⌂','At home'],['history','◷','History'],['settings','⚙','Settings']].map(([p,icon,n])=>`<button class="${page===p?'on':''}" onclick="go('${p}')"><span>${icon}</span>${n}</button>`).join('');$('main').innerHTML=({list:listPage,catalog:catalogPage,home:homePage,history:historyPage,settings:settingsPage}[page])()}
+function itemVarieties(i){return Object.entries(i.varieties||{})}
+function validVarieties(varieties){
+  if(varieties==null)return true;
+  if(typeof varieties!=='object'||Array.isArray(varieties))return false;
+  const names=new Set();
+  return Object.entries(varieties).every(([id,v])=>{
+    if(!/^[a-z0-9]+$/i.test(id)||!v||typeof v.name!=='string'||!v.name.trim()||!['idle','needed','cart'].includes(v.status))return false;
+    const name=v.name.trim().toLowerCase();
+    if(names.has(name))return false;
+    names.add(name);return true;
+  });
+}
+function varietyChoice(parent,id,variety){
+  return {...parent,id:parent.id+':'+id,itemId:parent.id,varietyId:id,variety:variety.name,
+    name:parent.name+' · '+variety.name,status:variety.status,qty:variety.qty,listAddition:variety.listAddition};
+}
+function shoppingChoices(){
+  return storeItems().flatMap(i=>{
+    const varieties=itemVarieties(i);
+    const base=!varieties.length||i.status!=='idle'?[i]:[];
+    return [...base,...varieties.map(([id,variety])=>varietyChoice(i,id,variety))];
+  });
+}
+function shoppingItems(){return shoppingChoices().filter(i=>i.status!=='idle')}
+function shoppingRecord(id){
+  const [itemId,varietyId]=id.split(':');
+  const parent=item(itemId);
+  if(!parent)return null;
+  if(!varietyId)return {parent,state:parent,view:parent};
+  const variety=parent.varieties&&Object.hasOwn(parent.varieties,varietyId)?parent.varieties[varietyId]:null;
+  return variety?{parent,state:variety,view:varietyChoice(parent,varietyId,variety)}:null;
+}
 function groupRows(items){
   return sections().map(s=>{
     const rows=items.filter(i=>i.section===s.id);
@@ -105,8 +138,8 @@ function cartDock(cart){
     <span class="cart-dock-icon" aria-hidden="true"><span id="cart-animation-target">🛒</span><span class="cart-dock-preview">${cart.slice(-4).map(i=>esc(itemIcon(i))).join(' ')}</span></span>
   </button>`;
 }
-function listPage(){let a=storeItems(),active=a.filter(i=>i.status!=='idle'),cart=active.filter(i=>i.status==='cart'),needed=active.length-cart.length,visible=active.filter(i=>(i.status===(filter==='cart'?'cart':'needed'))&&i.name.toLowerCase().includes(query.toLowerCase()));let estimate=listEstimate(active);return `<div class="flex between grocery-list-heading"><div><h2>Shopping list</h2><small>Your usual route, in order.</small></div><button class="btn primary" onclick="quickAdd()">+ Add to Grocery List</button></div>${cartDock(cart)}<div class="panel rowgap"><div class="flex between"><div><div class="stat">${needed} <small style="font-size:13px;font-weight:400">to buy</small></div><small>${cart.length} in cart</small></div><div style="text-align:right"><div class="stat" id="list-estimate">${estimate.count?money(estimate.total):'—'}</div><small id="list-price-count">${estimate.count} of ${active.length} priced</small></div></div><div class="progress"><div style="width:${active.length?cart.length/active.length*100:0}%"></div></div><button class="btn primary wide rowgap" ${cart.length?'':'disabled style="opacity:.45"'} onclick="checkout()">Finish shopping · ${cart.length}</button></div><input class="search" placeholder="Find on list…" value="${esc(query)}" oninput="searchList(this.value)"><div class="tabs">${[['active','To buy'],['cart','In cart']].map(([v,n])=>`<button class="${filter===v?'on':''}" onclick="filter='${v}';render()">${n}</button>`).join('')}</div><div id="listrows">${groupRows(visible)||'<div class="empty">Nothing here. Add items from your saved catalog.</div>'}</div>`}
-function searchList(v){query=v;let a=storeItems().filter(i=>i.status!=='idle'&&(i.status===(filter==='cart'?'cart':'needed'))&&i.name.toLowerCase().includes(v.toLowerCase()));$('listrows').innerHTML=groupRows(a)||'<div class="empty">No matching items.</div>'}function stampListAddition(i){
+function listPage(){let active=shoppingItems(),cart=active.filter(i=>i.status==='cart'),needed=active.length-cart.length,visible=active.filter(i=>(i.status===(filter==='cart'?'cart':'needed'))&&i.name.toLowerCase().includes(query.toLowerCase()));let estimate=listEstimate(active);return `<div class="flex between grocery-list-heading"><div><h2>Shopping list</h2><small>Your usual route, in order.</small></div><button class="btn primary" onclick="quickAdd()">+ Add to Grocery List</button></div>${cartDock(cart)}<div class="panel rowgap"><div class="flex between"><div><div class="stat">${needed} <small style="font-size:13px;font-weight:400">to buy</small></div><small>${cart.length} in cart</small></div><div style="text-align:right"><div class="stat" id="list-estimate">${estimate.count?money(estimate.total):'—'}</div><small id="list-price-count">${estimate.count} of ${active.length} priced</small></div></div><div class="progress"><div style="width:${active.length?cart.length/active.length*100:0}%"></div></div><button class="btn primary wide rowgap" ${cart.length?'':'disabled style="opacity:.45"'} onclick="checkout()">Finish shopping · ${cart.length}</button></div><input class="search" placeholder="Find on list…" value="${esc(query)}" oninput="searchList(this.value)"><div class="tabs">${[['active','To buy'],['cart','In cart']].map(([v,n])=>`<button class="${filter===v?'on':''}" onclick="filter='${v}';render()">${n}</button>`).join('')}</div><div id="listrows">${groupRows(visible)||'<div class="empty">Nothing here. Add items from your saved catalog.</div>'}</div>`}
+function searchList(v){query=v;let a=shoppingItems().filter(i=>(i.status===(filter==='cart'?'cart':'needed'))&&i.name.toLowerCase().includes(v.toLowerCase()));$('listrows').innerHTML=groupRows(a)||'<div class="empty">No matching items.</div>'}function stampListAddition(i){
   const member=window.provisionCurrentMember?.();
   if(member)i.listAddition={userId:member.userId,username:member.username,date:today(),updatedAt:new Date().toISOString()};
 }
@@ -123,10 +156,11 @@ function setItemStatus(i,status){
 }
 function toggleCart(id,button){
   commitFocusedQuantity();
-  const i=item(id);
-  if(!i||i.status==='idle')return;
+  const record=shoppingRecord(id);
+  if(!record||record.state.status==='idle')return;
+  const i=record.state;
   const adding=i.status==='needed';
-  const icon=itemIcon(i);
+  const icon=itemIcon(record.view);
   const origin=adding?button?.closest('.shopping-item')?.querySelector('.shopping-item-icon')?.getBoundingClientRect():null;
   if(adding)playCartSound('add');
   setItemStatus(i,adding?'cart':'needed');
@@ -172,6 +206,7 @@ function animateItemToCart(icon,origin){
 function addItem(id){
   const i=item(id);
   if(!i)return;
+  if(itemVarieties(i).length){quickAdd(i.name);return;}
   if(i.status==='idle'){setItemStatus(i,'needed');update();toast(i.name+' added')}
   else toast('Already on your list');
 }
@@ -193,7 +228,7 @@ function commitFocusedQuantity(){
   }
 }
 function changeListQty(id,input){
-  const i=item(id);
+  const i=shoppingRecord(id)?.state;
   if(!i||i.status==='idle')return;
   const value=Number(input.value);
   if(input.value.trim()===''||!Number.isFinite(value)||value<0.01){
@@ -208,7 +243,7 @@ function changeListQty(id,input){
   input.value=i.qty;input.dataset.savedValue=i.qty;
   const attribution=input.closest('.shopping-item')?.querySelector('[data-attribution]');
   if(attribution)attribution.textContent=itemAttribution(i);
-  const active=storeItems().filter(item=>item.status!=='idle');
+  const active=shoppingItems();
   const estimate=listEstimate(active);
   if($('list-estimate'))$('list-estimate').textContent=estimate.count?money(estimate.total):'—';
   if($('list-price-count'))$('list-price-count').textContent=`${estimate.count} of ${active.length} priced`;
@@ -224,6 +259,7 @@ function applyItemEdits(existing,data){
   setItemStatus(target,status);
   if(wasActive&&status!=='idle'&&changed)stampListAddition(target);
   if(!existing)db.items.push(target);
+  return target;
 }
 const catalogSortOptions=[['name:asc','Name (A–Z)'],['name:desc','Name (Z–A)'],['last:desc','Last purchased (newest)'],['last:asc','Last purchased (oldest)'],['price:asc','Last price (low to high)'],['price:desc','Last price (high to low)'],['life:asc','Shelf life (shortest)'],['life:desc','Shelf life (longest)'],['uom:asc','Unit of measure (A–Z)'],['uom:desc','Unit of measure (Z–A)']];
 const catalogPreferenceKey='provision-catalog-view';
@@ -276,13 +312,15 @@ function catalogTable(items,section){
           const date=i.last?new Date(i.last+'T12:00:00'):null;
           const dateLabel=date&&!isNaN(date)?`${esc(date.toLocaleDateString(undefined,{month:'short',day:'numeric'}))} <span class="date-year">${date.getFullYear()}</span>`:'—';
           const life=Number(i.life)>0?`${esc(i.life)} d`:'—';
-          const onList=i.status!=='idle';
-          return `<tr><th scope="row"><span class="catalog-item-icon" aria-hidden="true">${esc(itemIcon(i))}</span>${esc(i.name)}${section?'':`<small class="catalog-item-section">${esc(db.sections.find(s=>s.id===i.section)?.name)}</small>`}</th><td>${esc(itemUom(i))}</td><td>${esc(price)}</td><td>${dateLabel}</td><td>${life}</td><td><div class="catalog-actions"><button class="btn" aria-label="Edit ${esc(i.name)}" onclick="editItem('${i.id}')">Edit</button><button class="btn ${onList?'':'primary'}" aria-label="${onList?'Already on list':'Add to Grocery List'}: ${esc(i.name)}" onclick="addItem('${i.id}')" ${onList?'disabled':''}>${onList?'Added':'+ Add to Grocery List'}</button></div></td></tr>`;
+          const varieties=itemVarieties(i);
+          const onList=varieties.length?varieties.every(([,v])=>v.status!=='idle'):i.status!=='idle';
+          return `<tr><th scope="row"><span class="catalog-item-icon" aria-hidden="true">${esc(itemIcon(i))}</span>${esc(i.name)}${varieties.length?`<small class="catalog-item-section">${esc(varieties.map(([,v])=>v.name).join(', '))}</small>`:''}${section?'':`<small class="catalog-item-section">${esc(db.sections.find(s=>s.id===i.section)?.name)}</small>`}</th><td>${esc(itemUom(i))}</td><td>${esc(price)}</td><td>${dateLabel}</td><td>${life}</td><td><div class="catalog-actions"><button class="btn" aria-label="Edit ${esc(i.name)}" onclick="editItem('${i.id}')">Edit</button><button class="btn ${onList?'':'primary'}" aria-label="${onList?'Already on list':'Add to Grocery List'}: ${esc(i.name)}" onclick="addItem('${i.id}')" ${onList?'disabled':''}>${onList?'Added':'+ Add to Grocery List'}</button></div></td></tr>`;
         }).join('')}</tbody>
       </table></div>`;
 }
 function catalogRows(){
-  const items=storeItems().filter(i=>i.name.toLowerCase().includes(catalogQuery.toLowerCase()));
+  const search=catalogQuery.toLowerCase();
+  const items=storeItems().filter(i=>i.name.toLowerCase().includes(search)||itemVarieties(i).some(([,v])=>v.name.toLowerCase().includes(search)));
   if(!items.length)return '<div class="empty">No matching saved items.</div>';
   if(!catalogGrouped)return catalogTable(items);
   return sections().map((section,index)=>{
@@ -338,17 +376,17 @@ function syncQuickViewport(){
 window.visualViewport?.addEventListener('resize',syncQuickViewport);
 window.visualViewport?.addEventListener('scroll',syncQuickViewport);
 window.addEventListener('resize',syncQuickViewport);
-function quickAdd(){
+function quickAdd(search=''){
   commitFocusedQuantity();
   quickSelection.clear();
   show(`<div class="quick-heading"><h2 id="quick-title">Add to Grocery List</h2><button type="button" class="quick-close" aria-label="Close add to grocery list" onclick="closeModal()">×</button></div>
-    <input id="quick" type="search" autocomplete="off" autofocus placeholder="Search saved items" aria-label="Search saved items" oninput="quickResults(this.value)">
+    <input id="quick" type="search" autocomplete="off" autofocus placeholder="Search saved items" aria-label="Search saved items" value="${esc(search)}" oninput="quickResults(this.value)">
     <div id="results" class="quick-results" aria-label="Saved items"></div>
     <div class="quick-footer"><p id="quick-error" role="alert" hidden></p><div class="quick-footer-actions"><button type="button" class="btn" id="quick-create" onclick="createGroceryItem($('quick').value)">Create new</button><button type="button" class="btn primary grow" id="quick-confirm" onclick="confirmQuickItems()" disabled>Add selected (0)</button></div></div>`,true);
-  quickResults('');
+  quickResults(search);
 }
 function quickResults(value){
-  const matching=storeItems().filter(i=>i.name.toLowerCase().includes(value.trim().toLowerCase())).sort((a,b)=>a.name.localeCompare(b.name));
+  const matching=shoppingChoices().filter(i=>i.name.toLowerCase().includes(value.trim().toLowerCase())).sort((a,b)=>a.name.localeCompare(b.name));
   $('results').innerHTML=matching.map(i=>{
     const onList=i.status!=='idle',selected=quickSelection.has(i.id)&&!onList;
     return `<div class="quick-item ${selected?'selected':''}" data-item-id="${esc(i.id)}"><label class="quick-item-select"><input type="checkbox" ${selected?'checked':''} ${onList?'disabled':''} onchange="toggleQuickItem(this)"><span class="quick-emoji" aria-hidden="true">${esc(itemIcon(i))}</span><span class="quick-item-name">${esc(i.name)}<small>${esc(db.sections.find(s=>s.id===i.section)?.name)}</small>${onList?'<small>On list</small>':''}</span></label><label class="quick-quantity"><span>${esc(itemUom(i))}</span><input type="number" min="0.01" step="any" inputmode="decimal" aria-label="Quantity (${esc(itemUom(i))}) for ${esc(i.name)}" value="${esc(selected?quickSelection.get(i.id):onList?listQuantity(i):'1')}" ${onList?'disabled':''} oninput="changeQuickQuantity(this)"></label></div>`;
@@ -376,7 +414,7 @@ function changeQuickQuantity(input){
   toggleQuickItem(checkbox);
 }
 function confirmQuickItems(){
-  const available=new Map(storeItems().filter(i=>i.status==='idle').map(i=>[i.id,i]));
+  const available=new Map(shoppingChoices().filter(i=>i.status==='idle').map(i=>[i.id,i]));
   const selected=[...quickSelection].filter(([id])=>available.has(id));
   const invalid=selected.find(([,qty])=>!qty.trim()||!Number.isFinite(Number(qty))||Number(qty)<0.01);
   if(invalid){
@@ -386,7 +424,7 @@ function confirmQuickItems(){
     return;
   }
   for(const [id,qty] of selected){
-    const i=available.get(id);
+    const i=shoppingRecord(id).state;
     setItemStatus(i,'needed');
     i.qty=String(Number(qty));
   }
@@ -436,8 +474,52 @@ function setupItemEmojiPicker(i,existing){
   renderResults();updatePreview();
 }
 function createGroceryItem(name){closeModal();go('catalog');editItem(null,name,true)}
-function editItem(id,name='',add=false){if(page!=='catalog')return;commitFocusedQuantity();let i=id?item(id):{name,section:sections()[0]?.id,category:db.categories[0],uom:'unit',status:add?'needed':'idle',life:'',storage:'Unspecified',price:'',last:''};show(`<h2>${id?'Item details':'New item'}</h2><form id="itemform"><label>Name</label><input name="name" required value="${esc(i.name)}">${itemEmojiPicker(i)}<label>Store section</label><select name="section">${sections().map(s=>`<option value="${s.id}" ${s.id===i.section?'selected':''}>${esc(s.name)}</option>`).join('')}</select><label>Budget category</label><select name="category">${db.categories.map(c=>`<option ${c===i.category?'selected':''}>${esc(c)}</option>`).join('')}</select><label for="item-uom">Unit of Measure (UOM)</label><select id="item-uom" name="uom">${Object.keys(unitsOfMeasure).map(uom=>`<option value="${uom}" ${uom===itemUom(i)?'selected':''}>${uom}</option>`).join('')}</select><label>Last known price per unit ($)</label><input name="price" type="number" min="0" step="0.01" value="${esc(i.price)}" placeholder="Unknown"><label>Storage</label><select name="storage">${['Unspecified','Pantry','Refrigerated','Frozen','Non-food'].map(s=>`<option ${s===i.storage?'selected':''}>${s}</option>`).join('')}</select><label>Estimated shelf life (days, optional)</label><input name="life" type="number" min="1" max="3650" step="1" value="${esc(i.life)}" placeholder="Not tracked"><label>Last purchased</label><input name="last" type="date" value="${esc(i.last)}"><label>List status</label><select name="status">${[['idle','Saved only'],['needed','To buy'],['cart','In cart']].map(([v,n])=>`<option value="${v}" ${i.status===v?'selected':''}>${n}</option>`).join('')}</select><div class="flex"><button type="button" class="btn grow" onclick="closeModal()">Cancel</button><button class="btn primary grow">Save</button></div>${id?`<button type="button" class="btn danger wide rowgap" onclick="deleteItem('${id}')">Delete saved item</button>`:''}</form>`);setupItemEmojiPicker(i,Boolean(id));$('itemform').onsubmit=e=>{e.preventDefault();let data=Object.fromEntries(new FormData(e.target));data.name=data.name.trim();if(!data.name)return; applyItemEdits(id?i:null,data);closeModal();update();toast('Saved')}}function deleteItem(id){if(confirm('Delete this saved item? Purchase history will remain.')){db.items=db.items.filter(i=>i.id!==id);closeModal();update()}}
-function checkout(){commitFocusedQuantity();let cart=storeItems().filter(i=>i.status==='cart');show(`<h2>Finish shopping</h2><p>Record ${cart.length} items in the cart as purchased. Items still to buy stay on your list.</p><form id="checkoutform"><label>Purchase date</label><input name="date" type="date" required value="${today()}"><p class="notice">Optional actual unit prices. Blank prices remain unknown for this trip.</p>${cart.map(i=>`<label>${esc(i.name)} · ×${esc(quantityWithUom(listQuantity(i),itemUom(i)))}</label><input name="p_${i.id}" type="number" min="0" step="0.01" placeholder="${i.price!==''?'Last: '+money(i.price):'Unknown'}">`).join('')}<div class="flex"><button type="button" class="btn grow" onclick="closeModal()">Cancel</button><button class="btn primary grow">Record purchase</button></div></form>`);$('checkoutform').onsubmit=e=>{e.preventDefault();let f=new FormData(e.target),date=f.get('date');if(date>today()){toast('Choose today or an earlier date');return}let trip={id:uid(),date,store:'grocery',lines:cart.map(i=>{let price=f.get('p_'+i.id);let line={id:uid(),itemId:i.id,name:i.name,category:i.category,qty:listQuantity(i),uom:itemUom(i),price,life:i.life,storage:i.storage,state:'unconfirmed'};if(!i.last||date>=i.last){i.last=date;if(price!=='')i.price=price}setItemStatus(i,'idle');return line})};db.history.unshift(trip);closeModal();update();toast('Shopping trip recorded')}}
+function varietyRow(id,variety){
+  const active=variety.status!=='idle';
+  return `<div class="variety-row" data-variety-id="${esc(id)}"><div class="variety-name-row"><input class="variety-name" aria-label="Variety name" placeholder="e.g. Red" required value="${esc(variety.name)}" oninput="clearVarietyValidation()"><button type="button" class="btn variety-remove" aria-label="Remove variety" onclick="removeVarietyRow(this)">×</button></div>${active?`<label>List status<select class="variety-status">${[['idle','Saved only'],['needed','To buy'],['cart','In cart']].map(([value,label])=>`<option value="${value}" ${variety.status===value?'selected':''}>${label}</option>`).join('')}</select></label>`:''}</div>`;
+}
+function varietyEditor(i){
+  return `<fieldset class="variety-editor"><legend>Varieties</legend><p class="muted">Optional flavors, colors or types that share this item's price and unit of measure.</p><div id="variety-rows">${itemVarieties(i).map(([id,v])=>varietyRow(id,v)).join('')}</div><p id="variety-error" class="danger" role="alert" hidden></p><button type="button" class="btn wide" onclick="addVarietyRow()">+ Add variety</button></fieldset>`;
+}
+function updateBaseStatusVisibility(){
+  const container=$('base-list-status');
+  container.hidden=$('variety-rows').children.length>0&&container.dataset.active==='false';
+}
+function addVarietyRow(){
+  $('variety-rows').insertAdjacentHTML('beforeend',varietyRow(uid(),{name:'',status:'idle'}));
+  updateBaseStatusVisibility();
+  $('variety-rows').lastElementChild.querySelector('input').focus();
+}
+function clearVarietyValidation(){for(const input of $('variety-rows').querySelectorAll('.variety-name'))input.setCustomValidity('')}
+function removeVarietyRow(button){
+  const row=button.closest('.variety-row'),status=row.querySelector('.variety-status');
+  const error=$('variety-error');
+  if(status&&status.value!=='idle'){
+    error.textContent='Set this variety to Saved only before removing it from the item.';
+    error.hidden=false;return;
+  }
+  row.remove();clearVarietyValidation();error.hidden=true;updateBaseStatusVisibility();
+}
+function readVarieties(existing){
+  const result={},names=new Set();
+  for(const row of $('variety-rows').children){
+    const input=row.querySelector('.variety-name'),name=input.value.trim();
+    input.setCustomValidity('');
+    if(!name||names.has(name.toLowerCase())){
+      input.setCustomValidity(name?'Each variety must have a different name.':'Enter a variety name.');
+      input.reportValidity();return null;
+    }
+    names.add(name.toLowerCase());
+    const id=row.dataset.varietyId;
+    const variety={...(existing?.varieties?.[id]||{status:'idle'}),name};
+    const status=row.querySelector('.variety-status');
+    if(status&&status.value!==variety.status)setItemStatus(variety,status.value);
+    result[id]=variety;
+  }
+  return result;
+}
+function editItem(id,name='',add=false){if(page!=='catalog')return;commitFocusedQuantity();let i=id?item(id):{name,section:sections()[0]?.id,category:db.categories[0],uom:'unit',status:add?'needed':'idle',life:'',storage:'Unspecified',price:'',last:''};show(`<h2>${id?'Item details':'New item'}</h2><form id="itemform"><label>Name</label><input name="name" required value="${esc(i.name)}">${itemEmojiPicker(i)}${varietyEditor(i)}<label>Store section</label><select name="section">${sections().map(s=>`<option value="${s.id}" ${s.id===i.section?'selected':''}>${esc(s.name)}</option>`).join('')}</select><label>Budget category</label><select name="category">${db.categories.map(c=>`<option ${c===i.category?'selected':''}>${esc(c)}</option>`).join('')}</select><label for="item-uom">Unit of Measure (UOM)</label><select id="item-uom" name="uom">${Object.keys(unitsOfMeasure).map(uom=>`<option value="${uom}" ${uom===itemUom(i)?'selected':''}>${uom}</option>`).join('')}</select><label>Last known price per unit ($)</label><input name="price" type="number" min="0" step="0.01" value="${esc(i.price)}" placeholder="Unknown"><label>Storage</label><select name="storage">${['Unspecified','Pantry','Refrigerated','Frozen','Non-food'].map(s=>`<option ${s===i.storage?'selected':''}>${s}</option>`).join('')}</select><label>Estimated shelf life (days, optional)</label><input name="life" type="number" min="1" max="3650" step="1" value="${esc(i.life)}" placeholder="Not tracked"><label>Last purchased</label><input name="last" type="date" value="${esc(i.last)}"><div id="base-list-status" data-active="${Boolean(id&&i.status!=='idle')}"><label>List status</label><select name="status">${[['idle','Saved only'],['needed','To buy'],['cart','In cart']].map(([v,n])=>`<option value="${v}" ${i.status===v?'selected':''}>${n}</option>`).join('')}</select></div><div class="flex"><button type="button" class="btn grow" onclick="closeModal()">Cancel</button><button class="btn primary grow">Save</button></div>${id?`<button type="button" class="btn danger wide rowgap" onclick="deleteItem('${id}')">Delete saved item</button>`:''}</form>`);setupItemEmojiPicker(i,Boolean(id));updateBaseStatusVisibility();$('itemform').onsubmit=e=>{e.preventDefault();let data=Object.fromEntries(new FormData(e.target));data.name=data.name.trim();if(!data.name)return;const varieties=readVarieties(id?i:null);if(!varieties)return;if(Object.keys(varieties).length&&(!id||i.status==='idle'))data.status='idle';const saved=applyItemEdits(id?i:null,data);saved.varieties=varieties;closeModal();update();toast('Saved');if(add&&Object.keys(varieties).length){go('list');quickAdd(saved.name)}}}function deleteItem(id){if(confirm('Delete this saved item? Purchase history will remain.')){db.items=db.items.filter(i=>i.id!==id);closeModal();update()}}
+function checkout(){commitFocusedQuantity();let cart=shoppingItems().filter(i=>i.status==='cart');show(`<h2>Finish shopping</h2><p>Record ${cart.length} items in the cart as purchased. Items still to buy stay on your list.</p><form id="checkoutform"><label>Purchase date</label><input name="date" type="date" required value="${today()}"><p class="notice">Optional actual unit prices. Blank prices remain unknown for this trip.</p>${cart.map(i=>`<label>${esc(i.name)} · ×${esc(quantityWithUom(listQuantity(i),itemUom(i)))}</label><input name="p_${i.id}" type="number" min="0" step="0.01" placeholder="${i.price!==''?'Last: '+money(i.price):'Unknown'}">`).join('')}<div class="flex"><button type="button" class="btn grow" onclick="closeModal()">Cancel</button><button class="btn primary grow">Record purchase</button></div></form>`);$('checkoutform').onsubmit=e=>{e.preventDefault();let f=new FormData(e.target),date=f.get('date');if(date>today()){toast('Choose today or an earlier date');return}let trip={id:uid(),date,store:'grocery',lines:cart.map(i=>{let price=f.get('p_'+i.id);const {parent,state}=shoppingRecord(i.id);let line={id:uid(),itemId:parent.id,name:i.name,category:i.category,qty:listQuantity(i),uom:itemUom(i),price,life:i.life,storage:i.storage,state:'unconfirmed'};if(i.varietyId){line.varietyId=i.varietyId;line.variety=i.variety}if(!parent.last||date>=parent.last){parent.last=date;if(price!=='')parent.price=price}setItemStatus(state,'idle');return line})};db.history.unshift(trip);closeModal();update();toast('Shopping trip recorded')}}
 function expiry(date,life){let d=new Date(date+'T12:00:00');d.setDate(d.getDate()+Number(life));return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`}function homePage(){let lines=db.history.flatMap(t=>t.lines.filter(l=>l.life&&l.state==='unconfirmed').map(l=>({...l,date:t.date,trip:t.id,expires:expiry(t.date,l.life)}))).sort((a,b)=>a.expires.localeCompare(b.expires));return `<h2>At home</h2><p class="muted">Estimated shelf life for purchases you haven't marked used or discarded.</p><div class="notice">Estimates are not food safety guarantees. Follow package dates and safe storage guidance. Shelf life is set in item details.</div>${lines.map(l=>`<div class="panel"><div class="flex between"><strong>${esc(l.name)}</strong><span class="tag">×${esc(l.uom?quantityWithUom(l.qty,l.uom):l.qty)}</span></div><small>Purchased ${fmt(l.date)} · ${esc(l.storage)}</small><p class="${l.expires<=today()?'danger':''}">Estimated use-by: ${fmt(l.expires)}</p><div class="flex"><button class="btn grow" onclick="resolve('${l.trip}','${l.id}','used')">Used</button><button class="btn grow" onclick="resolve('${l.trip}','${l.id}','discarded')">Discarded</button></div></div>`).join('')||'<div class="empty">No tracked perishables yet. Set a shelf life on an item, then record a purchase.</div>'}`}
 function resolve(t,l,state){db.history.find(x=>x.id===t).lines.find(x=>x.id===l).state=state;update()}
 function historyPage(){let trips=[...db.history].sort((a,b)=>b.date.localeCompare(a.date)),all=trips.flatMap(t=>t.lines),priced=all.filter(l=>l.price!=='');let sums={};priced.forEach(l=>sums[l.category]=(sums[l.category]||0)+Number(l.price)*Number(l.qty));return `<h2>Purchase history</h2><p class="muted">All stores · ${trips.length} trips</p><div class="panel"><small>Recorded item spending (all time)</small><div class="stat">${priced.length?money(Object.values(sums).reduce((a,b)=>a+b,0)):'—'}</div><small>${all.length-priced.length} unpriced lines · excludes unrecorded tax and discounts</small>${Object.entries(sums).map(([k,v])=>`<div class="flex between rowgap"><span>${esc(k)}</span><strong>${money(v)}</strong></div>`).join('')}</div>${trips.map(t=>`<h3>${fmt(t.date)} · ${t.store==='hardware'?'Hardware':'Grocery'}</h3><div class="group">${t.lines.map(l=>`<div class="item"><div class="grow">${esc(l.name)}<small style="display:block">×${esc(l.uom?quantityWithUom(l.qty,l.uom):l.qty)} · ${esc(l.category)}</small></div><span>${l.price===''?'—':money(Number(l.price)*Number(l.qty))}</span></div>`).join('')}</div>`).join('')||'<div class="empty">Finish your first shopping trip to start building history.</div>'}`}
@@ -518,7 +600,7 @@ function categoryDialog(index){
     closeModal();update();toast('Category saved');
   };
 }
-function download(name,content,type){let u=URL.createObjectURL(new Blob([content],{type})),a=document.createElement('a');a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)}function exportData(){download('provision-backup-'+today()+'.json',JSON.stringify(db,null,2),'application/json')}function exportCSV(){let rows=[['trip_id','date','store','item_id','item','category','quantity','unit_price','line_total','uom']];db.history.forEach(t=>t.lines.forEach(l=>rows.push([t.id,t.date,t.store,l.itemId,l.name,l.category,l.qty,l.price,l.price===''?'':(Number(l.price)*Number(l.qty)).toFixed(2),l.uom??''])));let cell=v=>'"'+String(v??'').replace(/^[=+@-]/,"'$&").replaceAll('"','""')+'"';download('provision-purchases.csv',rows.map(r=>r.map(cell).join(',')).join('\r\n'),'text/csv')}
-async function importData(input){try{let d=JSON.parse(await input.files[0].text());if(d.version!==1||!Array.isArray(d.items)||!Array.isArray(d.sections)||!Array.isArray(d.history)||!Array.isArray(d.categories)||!['grocery','hardware'].includes(d.store)||!d.sections.every(s=>/^[a-z0-9]+$/i.test(s.id)&&typeof s.name==='string'&&['grocery','hardware'].includes(s.store))||!d.items.every(i=>/^[a-z0-9]+$/i.test(i.id)&&typeof i.name==='string'&&d.sections.some(s=>s.id===i.section)&&['idle','needed','cart'].includes(i.status))||!d.history.every(t=>/^[a-z0-9]+$/i.test(t.id)&&Array.isArray(t.lines)&&t.lines.every(l=>/^[a-z0-9]+$/i.test(l.id)&&typeof l.name==='string')))throw Error();if(confirm('Replace all current data with this backup?')){db=d;update();toast('Backup restored')}}catch{toast('Invalid backup file')}}render();if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});
+function download(name,content,type){let u=URL.createObjectURL(new Blob([content],{type})),a=document.createElement('a');a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)}function exportData(){download('provision-backup-'+today()+'.json',JSON.stringify(db,null,2),'application/json')}function exportCSV(){let rows=[['trip_id','date','store','item_id','item','category','quantity','unit_price','line_total','uom','variety']];db.history.forEach(t=>t.lines.forEach(l=>rows.push([t.id,t.date,t.store,l.itemId,l.name,l.category,l.qty,l.price,l.price===''?'':(Number(l.price)*Number(l.qty)).toFixed(2),l.uom??'',l.variety??''])));let cell=v=>'"'+String(v??'').replace(/^[=+@-]/,"'$&").replaceAll('"','""')+'"';download('provision-purchases.csv',rows.map(r=>r.map(cell).join(',')).join('\r\n'),'text/csv')}
+async function importData(input){try{let d=JSON.parse(await input.files[0].text());if(d.version!==1||!Array.isArray(d.items)||!Array.isArray(d.sections)||!Array.isArray(d.history)||!Array.isArray(d.categories)||!['grocery','hardware'].includes(d.store)||!d.sections.every(s=>/^[a-z0-9]+$/i.test(s.id)&&typeof s.name==='string'&&['grocery','hardware'].includes(s.store))||!d.items.every(i=>/^[a-z0-9]+$/i.test(i.id)&&typeof i.name==='string'&&d.sections.some(s=>s.id===i.section)&&['idle','needed','cart'].includes(i.status)&&validVarieties(i.varieties))||!d.history.every(t=>/^[a-z0-9]+$/i.test(t.id)&&Array.isArray(t.lines)&&t.lines.every(l=>/^[a-z0-9]+$/i.test(l.id)&&typeof l.name==='string')))throw Error();if(confirm('Replace all current data with this backup?')){db=d;update();toast('Backup restored')}}catch{toast('Invalid backup file')}}render();if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});
 </script><script src="vendor/supabase.js"></script><script src="cloud.js"></script></body></html>
 
