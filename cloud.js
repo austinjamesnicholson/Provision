@@ -233,7 +233,7 @@
     if (ready) return '';
     let content;
     if (!user) content = signInForm();
-    else if (account?.status === 'approved') content = `<h2>Welcome, ${esc(account.username)}</h2><p>Create a family or enter a code from your family administrator.</p>
+    else if (account?.status === 'approved') content = `<h2>Welcome, ${esc(account.username)}</h2><p>Create a family or enter a code from an approved family member.</p>
       <form onsubmit="provisionCreateFamily(event)"><label for="family-name">Family name</label><input class="search" id="family-name" maxlength="80" required><button class="btn primary wide rowgap">Create family</button></form>
       <form class="rowgap" onsubmit="provisionJoinFamily(event)"><label for="family-code">Invitation code</label><input class="search" id="family-code" autocomplete="off" required><button class="btn wide rowgap">Join family</button></form>`;
     else content = `<h2>${account?.status==='denied'?'Access denied':'Account approval'}</h2><p>${account?.status==='denied'?'Contact the Provision administrator.':'Your account must be approved by the Provision administrator.'}</p>${account?`<p>Username: <strong>${esc(account.username)}</strong></p><p style="overflow-wrap:anywhere">Account ID: ${esc(account.user_id)}</p>`:''}`;
@@ -244,10 +244,10 @@
     const owner = family.owner_id === user.id;
     return `<h3>Family</h3><div class="panel"><strong>${esc(family.name)}</strong><p class="muted">Signed in as ${esc(account.username)}</p>
     ${members.map(member=>`<div class="flex between rowgap"><span>${esc(member.username)}${member.user_id===family.owner_id?' · Admin':''}${member.status!=='approved'?' · '+esc(member.status):''}</span>${owner && member.user_id!==user.id?`<button class="btn" onclick="provisionRemoveMember('${member.user_id}')">Remove</button>`:''}</div>`).join('')}
-    ${owner?`<button id="family-invite-button" class="btn primary wide rowgap" onclick="provisionInvite()">Generate invitation code</button>
+    <button id="family-invite-button" class="btn primary wide rowgap" onclick="provisionInvite()">Generate invitation code</button>
     <small>Each new code replaces the previous unused family code.</small>
     ${invite?`<label for="family-invitation-code">Invitation code (single-use, expires in 7 days)</label><input id="family-invitation-code" class="search" readonly value="${esc(invite)}" onclick="this.select()"><button class="btn wide rowgap" onclick="provisionCopyInvitation()">Copy invitation code</button>`:''}
-    `:`<button class="btn wide rowgap" onclick="provisionRemoveMember('${user.id}')">Leave family</button>`}
+    ${owner?'':`<button class="btn wide rowgap" onclick="provisionRemoveMember('${user.id}')">Leave family</button>`}
     <p id="cloud-status" class="muted" aria-live="polite">${esc(status)}</p>
     ${conflict?`<p>Another family member changed the list. Export a backup before choosing which version to use.</p><button class="btn wide rowgap" onclick="provisionResolve(false)">Use family copy</button><button class="btn wide rowgap" onclick="provisionResolve(true)">Keep this device’s copy</button>`:'<button class="btn wide rowgap" onclick="provisionSyncNow()">Sync now</button>'}
     <button class="btn wide rowgap" onclick="provisionSignOut()">Sign out</button></div>

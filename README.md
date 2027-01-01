@@ -8,7 +8,7 @@ Provision is a grocery and household shopping tracker with a shared family list 
 2. Create an account with a unique username and a password of at least eight characters, or sign in with an existing AtHomeDB email and password.
 3. Ask the Provision administrator to approve your account. Your account ID appears on the approval screen.
 4. Once approved, create a family by entering its name. You can choose to import the old grocery list stored on this device when creating the family.
-5. Open Settings, generate an invitation code and send it to an approved family member. The recipient chooses Join family and enters the code. Each code can be used once and expires after seven days. Generate a separate code for each person.
+5. Any approved family member can open Settings, generate an invitation code and share it with an approved account. The recipient chooses Join family and enters the code. Each code can be used once and expires after seven days. Generate a new code after the previous recipient joins because each new code replaces the previous unused family code.
 6. Everyone can edit the same list, catalog and shopping history. Settings lists the members. The family administrator can remove members, and other members can leave.
 
 Username-only accounts use an internal, non-deliverable login identifier.

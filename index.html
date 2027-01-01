@@ -61,6 +61,11 @@ dialog.quick-add-dialog[open]{
 .shopping-item-actions{display:flex;flex:none;flex-direction:column;align-items:flex-end;gap:3px;align-self:flex-start}
 .shopping-remove{display:grid;place-items:center;width:34px;height:34px;flex:none;border:0;border-radius:8px;background:transparent;color:var(--muted);font-size:22px;line-height:1;padding:0}
 .shopping-remove:hover,.shopping-remove:focus-visible{color:var(--danger);background:var(--soft)}
+dialog.quick-create-dialog[open]{height:auto;max-height:calc(var(--quick-height,100dvh) - max(8px,env(safe-area-inset-top)) - max(8px,env(safe-area-inset-bottom)))}
+.quick-create-form{display:flex;flex-direction:column;min-height:0;gap:10px}
+.quick-create-fields{min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:0 3px 4px;scroll-padding:8px}
+.quick-create-fields>label:first-child{margin-top:0}
+.quick-create-fields .item-emoji-picker{margin:10px 0}
 </style></head><body><main id="main"></main><nav><div class="navinner" id="nav"></div></nav><dialog id="modal"></dialog><div id="toast" class="toast" hidden></div><script src="seed.js"></script><script src="item-icons.js"></script><script src="cart-sounds.js"></script><script>
 const KEY='provision-v1';let db;try{db=JSON.parse(localStorage.getItem(KEY))||structuredClone(SEED)}catch{db=structuredClone(SEED)};let page='list',filter='active',query='',catalogQuery='';const $=id=>document.getElementById(id),esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,9),today=()=>{let d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`},fmt=d=>d?new Date(d+'T12:00:00').toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'}):'Never recorded',money=v=>Number(v).toLocaleString('en-US',{style:'currency',currency:'USD'});let toastTimer;function toast(t){$('toast').textContent=t;$('toast').hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').hidden=true,2500)}function save(){if(window.provisionCloudSave)return window.provisionCloudSave();try{localStorage.setItem(KEY,JSON.stringify(db));return true}catch{toast('Storage failed. Export a backup.');return false}}function update(){save();render()}function sections(){return db.sections.filter(s=>s.store==='grocery')}function storeItems(){return db.items.filter(i=>sections().some(s=>s.id===i.section))}function item(id){return db.items.find(i=>i.id===id)}function go(p){commitFocusedQuantity();page=p;query='';catalogQuery='';render();window.scrollTo(0,0)}function render(){ const gate=window.provisionGate?window.provisionGate():'<div class="panel">Checking sign-in…</div>'; if(gate){$('nav').innerHTML='';$('main').innerHTML=gate;return;} $('nav').innerHTML=[['list','☷','List'],['catalog','▦','Items'],['home','⌂','At home'],['history','◷','History'],['settings','⚙','Settings']].map(([p,icon,n])=>`<button class="${page===p?'on':''}" onclick="go('${p}')"><span>${icon}</span>${n}</button>`).join('');$('main').innerHTML=({list:listPage,catalog:catalogPage,home:homePage,history:historyPage,settings:settingsPage}[page])()}
 function itemVarieties(i){return Object.entries(i.varieties||{})}
@@ -364,9 +369,12 @@ function searchCatalog(value){
   catalogQuery=value;
   $('catalogrows').innerHTML=catalogRows();
 }
-function show(html,quick=false){
+function show(html,mode=''){
   const modal=$('modal');
+  const quick=Boolean(mode);
   modal.classList.toggle('quick-add-dialog',quick);
+  modal.classList.toggle('quick-create-dialog',mode==='create');
+  modal.oncancel=null;
   if(quick)modal.setAttribute('aria-labelledby','quick-title');else modal.removeAttribute('aria-labelledby');
   modal.innerHTML=html;
   if(quick)syncQuickViewport();
@@ -390,13 +398,13 @@ function syncQuickViewport(){
 window.visualViewport?.addEventListener('resize',syncQuickViewport);
 window.visualViewport?.addEventListener('scroll',syncQuickViewport);
 window.addEventListener('resize',syncQuickViewport);
-function quickAdd(search=''){
+function quickAdd(search='',preserveSelection=false){
   commitFocusedQuantity();
-  quickSelection.clear();
+  if(!preserveSelection)quickSelection.clear();
   show(`<div class="quick-heading"><h2 id="quick-title">Add to Grocery List</h2><button type="button" class="quick-close" aria-label="Close add to grocery list" onclick="closeModal()">×</button></div>
     <input id="quick" type="search" autocomplete="off" autofocus placeholder="Search saved items" aria-label="Search saved items" value="${esc(search)}" oninput="quickResults(this.value)">
     <div id="results" class="quick-results" aria-label="Saved items"></div>
-    <div class="quick-footer"><p id="quick-error" role="alert" hidden></p><div class="quick-footer-actions"><button type="button" class="btn" id="quick-create" onclick="createGroceryItem($('quick').value)">Create new</button><button type="button" class="btn primary grow" id="quick-confirm" onclick="confirmQuickItems()" disabled>Add selected (0)</button></div></div>`,true);
+    <div class="quick-footer"><p id="quick-error" role="alert" hidden></p><div class="quick-footer-actions"><button type="button" class="btn" id="quick-create" onclick="createGroceryItem($('quick').value)">Create new</button><button type="button" class="btn primary grow" id="quick-confirm" onclick="confirmQuickItems()" disabled>Add selected (0)</button></div></div>`,'picker');
   quickResults(search);
 }
 function quickResults(value){
@@ -412,7 +420,6 @@ function updateQuickFooter(){
   const count=quickSelection.size;
   $('quick-confirm').disabled=count===0;
   $('quick-confirm').textContent=`Add selected (${count})`;
-  $('quick-create').disabled=count>0;
   $('quick-error').hidden=true;
 }
 function toggleQuickItem(checkbox){
@@ -487,7 +494,36 @@ function setupItemEmojiPicker(i,existing){
   form.elements.section.addEventListener('change',suggest);
   renderResults();updatePreview();
 }
-function createGroceryItem(name){closeModal();go('catalog');editItem(null,name,true)}
+function createGroceryItem(search){
+  const availableSections=sections();
+  const draft={name:search.trim(),section:availableSections[0]?.id};
+  show(`<div class="quick-heading"><h2 id="quick-title">Quick add item</h2><button type="button" class="quick-close" id="quick-create-close" aria-label="Cancel new item">×</button></div>
+    <form id="itemform" class="quick-create-form">
+      <div id="results" class="quick-create-fields">
+        <label for="quick-item-name">Name</label><input id="quick-item-name" name="name" required value="${esc(draft.name)}" autocomplete="off" autofocus>
+        ${itemEmojiPicker(draft)}
+        <label for="quick-item-section">Store section</label><select id="quick-item-section" name="section" required>${availableSections.map(section=>`<option value="${esc(section.id)}">${esc(section.name)}</option>`).join('')}</select>
+        ${availableSections.length?'':'<p class="notice">Add a grocery section in Settings before creating items.</p>'}
+      </div>
+      <div class="quick-footer"><div class="quick-footer-actions"><button type="button" class="btn" id="quick-create-cancel">Cancel</button><button type="submit" class="btn primary grow" ${availableSections.length?'':'disabled'}>Save item</button></div></div>
+    </form>`,'create');
+  setupItemEmojiPicker(draft,false);
+  const returnToPicker=()=>quickAdd(search,true);
+  $('quick-create-close').onclick=returnToPicker;
+  $('quick-create-cancel').onclick=returnToPicker;
+  $('modal').oncancel=event=>{event.preventDefault();returnToPicker()};
+  $('itemform').onsubmit=event=>{
+    event.preventDefault();
+    const form=event.target,data=Object.fromEntries(new FormData(form)),name=data.name.trim();
+    if(!name){form.elements.name.setCustomValidity('Enter an item name.');form.elements.name.reportValidity();return;}
+    if(!sections().some(section=>section.id===data.section))return;
+    const saved=applyItemEdits(null,{name,emoji:data.emoji,section:data.section,category:db.categories[0]??'',uom:'unit',status:'idle',life:'',storage:'Unspecified',price:'',last:''});
+    quickSelection.set(saved.id,'1');
+    update();
+    quickAdd(saved.name,true);
+  };
+  $('quick-item-name').addEventListener('input',event=>event.target.setCustomValidity(''));
+}
 function varietyRow(id,variety){
   const active=variety.status!=='idle';
   return `<div class="variety-row" data-variety-id="${esc(id)}"><div class="variety-name-row"><input class="variety-name" aria-label="Variety name" placeholder="e.g. Red" required value="${esc(variety.name)}" oninput="clearVarietyValidation()"><button type="button" class="btn variety-remove" aria-label="Remove variety" onclick="removeVarietyRow(this)">×</button></div>${active?`<label>List status<select class="variety-status">${[['idle','Saved only'],['needed','To buy'],['cart','In cart']].map(([value,label])=>`<option value="${value}" ${variety.status===value?'selected':''}>${label}</option>`).join('')}</select></label>`:''}</div>`;
@@ -532,7 +568,7 @@ function readVarieties(existing){
   }
   return result;
 }
-function editItem(id,name='',add=false){if(page!=='catalog')return;commitFocusedQuantity();let i=id?item(id):{name,section:sections()[0]?.id,category:db.categories[0],uom:'unit',status:add?'needed':'idle',life:'',storage:'Unspecified',price:'',last:''};show(`<h2>${id?'Item details':'New item'}</h2><form id="itemform"><label>Name</label><input name="name" required value="${esc(i.name)}">${itemEmojiPicker(i)}${varietyEditor(i)}<label>Store section</label><select name="section">${sections().map(s=>`<option value="${s.id}" ${s.id===i.section?'selected':''}>${esc(s.name)}</option>`).join('')}</select><label>Budget category</label><select name="category">${db.categories.map(c=>`<option ${c===i.category?'selected':''}>${esc(c)}</option>`).join('')}</select><label for="item-uom">Unit of Measure (UOM)</label><select id="item-uom" name="uom">${Object.keys(unitsOfMeasure).map(uom=>`<option value="${uom}" ${uom===itemUom(i)?'selected':''}>${uom}</option>`).join('')}</select><label>Last known price per unit ($)</label><input name="price" type="number" min="0" step="0.01" value="${esc(i.price)}" placeholder="Unknown"><label>Storage</label><select name="storage">${['Unspecified','Pantry','Refrigerated','Frozen','Non-food'].map(s=>`<option ${s===i.storage?'selected':''}>${s}</option>`).join('')}</select><label>Estimated shelf life (days, optional)</label><input name="life" type="number" min="1" max="3650" step="1" value="${esc(i.life)}" placeholder="Not tracked"><label>Last purchased</label><input name="last" type="date" value="${esc(i.last)}"><div id="base-list-status" data-active="${Boolean(id&&i.status!=='idle')}"><label>List status</label><select name="status">${[['idle','Saved only'],['needed','To buy'],['cart','In cart']].map(([v,n])=>`<option value="${v}" ${i.status===v?'selected':''}>${n}</option>`).join('')}</select></div><div class="flex"><button type="button" class="btn grow" onclick="closeModal()">Cancel</button><button class="btn primary grow">Save</button></div>${id?`<button type="button" class="btn danger wide rowgap" onclick="deleteItem('${id}')">Delete saved item</button>`:''}</form>`);setupItemEmojiPicker(i,Boolean(id));updateBaseStatusVisibility();$('itemform').onsubmit=e=>{e.preventDefault();let data=Object.fromEntries(new FormData(e.target));data.name=data.name.trim();if(!data.name)return;const varieties=readVarieties(id?i:null);if(!varieties)return;if(Object.keys(varieties).length&&(!id||i.status==='idle'))data.status='idle';const saved=applyItemEdits(id?i:null,data);saved.varieties=varieties;closeModal();update();toast('Saved');if(add&&Object.keys(varieties).length){go('list');quickAdd(saved.name)}}}function deleteItem(id){if(confirm('Delete this saved item? Purchase history will remain.')){db.items=db.items.filter(i=>i.id!==id);closeModal();update()}}
+function editItem(id){if(page!=='catalog')return;commitFocusedQuantity();let i=id?item(id):{name:'',section:sections()[0]?.id,category:db.categories[0],uom:'unit',status:'idle',life:'',storage:'Unspecified',price:'',last:''};show(`<h2>${id?'Item details':'New item'}</h2><form id="itemform"><label>Name</label><input name="name" required value="${esc(i.name)}">${itemEmojiPicker(i)}${varietyEditor(i)}<label>Store section</label><select name="section">${sections().map(s=>`<option value="${s.id}" ${s.id===i.section?'selected':''}>${esc(s.name)}</option>`).join('')}</select><label>Budget category</label><select name="category">${db.categories.map(c=>`<option ${c===i.category?'selected':''}>${esc(c)}</option>`).join('')}</select><label for="item-uom">Unit of Measure (UOM)</label><select id="item-uom" name="uom">${Object.keys(unitsOfMeasure).map(uom=>`<option value="${uom}" ${uom===itemUom(i)?'selected':''}>${uom}</option>`).join('')}</select><label>Last known price per unit ($)</label><input name="price" type="number" min="0" step="0.01" value="${esc(i.price)}" placeholder="Unknown"><label>Storage</label><select name="storage">${['Unspecified','Pantry','Refrigerated','Frozen','Non-food'].map(s=>`<option ${s===i.storage?'selected':''}>${s}</option>`).join('')}</select><label>Estimated shelf life (days, optional)</label><input name="life" type="number" min="1" max="3650" step="1" value="${esc(i.life)}" placeholder="Not tracked"><label>Last purchased</label><input name="last" type="date" value="${esc(i.last)}"><div id="base-list-status" data-active="${Boolean(id&&i.status!=='idle')}"><label>List status</label><select name="status">${[['idle','Saved only'],['needed','To buy'],['cart','In cart']].map(([v,n])=>`<option value="${v}" ${i.status===v?'selected':''}>${n}</option>`).join('')}</select></div><div class="flex"><button type="button" class="btn grow" onclick="closeModal()">Cancel</button><button class="btn primary grow">Save</button></div>${id?`<button type="button" class="btn danger wide rowgap" onclick="deleteItem('${id}')">Delete saved item</button>`:''}</form>`);setupItemEmojiPicker(i,Boolean(id));updateBaseStatusVisibility();$('itemform').onsubmit=e=>{e.preventDefault();let data=Object.fromEntries(new FormData(e.target));data.name=data.name.trim();if(!data.name)return;const varieties=readVarieties(id?i:null);if(!varieties)return;if(Object.keys(varieties).length&&(!id||i.status==='idle'))data.status='idle';const saved=applyItemEdits(id?i:null,data);saved.varieties=varieties;closeModal();update();toast('Saved');}}function deleteItem(id){if(confirm('Delete this saved item? Purchase history will remain.')){db.items=db.items.filter(i=>i.id!==id);closeModal();update()}}
 function checkout(){commitFocusedQuantity();let cart=shoppingItems().filter(i=>i.status==='cart');show(`<h2>Finish shopping</h2><p>Record ${cart.length} items in the cart as purchased. Items still to buy stay on your list.</p><form id="checkoutform"><label>Purchase date</label><input name="date" type="date" required value="${today()}"><p class="notice">Optional actual unit prices. Blank prices remain unknown for this trip.</p>${cart.map(i=>`<label>${esc(i.name)} · ×${esc(quantityWithUom(listQuantity(i),itemUom(i)))}</label><input name="p_${i.id}" type="number" min="0" step="0.01" placeholder="${i.price!==''?'Last: '+money(i.price):'Unknown'}">`).join('')}<div class="flex"><button type="button" class="btn grow" onclick="closeModal()">Cancel</button><button class="btn primary grow">Record purchase</button></div></form>`);$('checkoutform').onsubmit=e=>{e.preventDefault();let f=new FormData(e.target),date=f.get('date');if(date>today()){toast('Choose today or an earlier date');return}let trip={id:uid(),date,store:'grocery',lines:cart.map(i=>{let price=f.get('p_'+i.id);const {parent,state}=shoppingRecord(i.id);let line={id:uid(),itemId:parent.id,name:i.name,category:i.category,qty:listQuantity(i),uom:itemUom(i),price,life:i.life,storage:i.storage,state:'unconfirmed'};if(i.varietyId){line.varietyId=i.varietyId;line.variety=i.variety}if(!parent.last||date>=parent.last){parent.last=date;if(price!=='')parent.price=price}setItemStatus(state,'idle');return line})};db.history.unshift(trip);closeModal();update();toast('Shopping trip recorded')}}
 function expiry(date,life){let d=new Date(date+'T12:00:00');d.setDate(d.getDate()+Number(life));return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`}function homePage(){let lines=db.history.flatMap(t=>t.lines.filter(l=>l.life&&l.state==='unconfirmed').map(l=>({...l,date:t.date,trip:t.id,expires:expiry(t.date,l.life)}))).sort((a,b)=>a.expires.localeCompare(b.expires));return `<h2>At home</h2><p class="muted">Estimated shelf life for purchases you haven't marked used or discarded.</p><div class="notice">Estimates are not food safety guarantees. Follow package dates and safe storage guidance. Shelf life is set in item details.</div>${lines.map(l=>`<div class="panel"><div class="flex between"><strong>${esc(l.name)}</strong><span class="tag">×${esc(l.uom?quantityWithUom(l.qty,l.uom):l.qty)}</span></div><small>Purchased ${fmt(l.date)} · ${esc(l.storage)}</small><p class="${l.expires<=today()?'danger':''}">Estimated use-by: ${fmt(l.expires)}</p><div class="flex"><button class="btn grow" onclick="resolve('${l.trip}','${l.id}','used')">Used</button><button class="btn grow" onclick="resolve('${l.trip}','${l.id}','discarded')">Discarded</button></div></div>`).join('')||'<div class="empty">No tracked perishables yet. Set a shelf life on an item, then record a purchase.</div>'}`}
 function resolve(t,l,state){db.history.find(x=>x.id===t).lines.find(x=>x.id===l).state=state;update()}

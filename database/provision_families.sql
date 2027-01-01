@@ -81,8 +81,8 @@ end $$;
 create function provision_private.invite() returns uuid language plpgsql security definer set search_path='' as $$
 declare fid uuid; result uuid;
 begin
- select id into fid from public.provision_families where id=provision_private.family() and owner_id=auth.uid() for update;
- if fid is null then raise exception 'Family administrator required'; end if;
+ select id into fid from public.provision_families where id=provision_private.family() for update;
+ if fid is null then raise exception 'Approved family membership required'; end if;
  delete from provision_private.invites where family_id=fid;
  insert into provision_private.invites(family_id) values(fid) returning code into result;
  return result;
