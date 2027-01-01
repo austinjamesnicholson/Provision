@@ -58,6 +58,9 @@ dialog.quick-add-dialog[open]{
 }
 @media(max-height:340px){dialog.quick-add-dialog[open]{gap:5px;padding:8px}.quick-heading h2{font-size:18px}.quick-close{height:36px;width:36px}.quick-footer{padding-top:5px}}
 .variety-editor{margin:12px 0;padding:12px;border:1px solid var(--line);border-radius:12px;min-width:0}.variety-editor legend{padding:0 4px;font-size:14px;font-weight:650;color:var(--ink)}.variety-editor p{font-size:13px;margin:0 0 8px}.variety-row{padding:8px 0;border-bottom:1px solid var(--line);margin-bottom:8px}.variety-name-row{display:flex;align-items:center;gap:8px}.variety-name-row input{flex:1;min-width:0}.variety-remove{flex:none;width:44px;font-size:20px;padding:4px}.variety-row label{margin:6px 0 0}.variety-row select{margin-top:4px}
+.shopping-item-actions{display:flex;flex:none;flex-direction:column;align-items:flex-end;gap:3px;align-self:flex-start}
+.shopping-remove{display:grid;place-items:center;width:34px;height:34px;flex:none;border:0;border-radius:8px;background:transparent;color:var(--muted);font-size:22px;line-height:1;padding:0}
+.shopping-remove:hover,.shopping-remove:focus-visible{color:var(--danger);background:var(--soft)}
 </style></head><body><main id="main"></main><nav><div class="navinner" id="nav"></div></nav><dialog id="modal"></dialog><div id="toast" class="toast" hidden></div><script src="seed.js"></script><script src="item-icons.js"></script><script src="cart-sounds.js"></script><script>
 const KEY='provision-v1';let db;try{db=JSON.parse(localStorage.getItem(KEY))||structuredClone(SEED)}catch{db=structuredClone(SEED)};let page='list',filter='active',query='',catalogQuery='';const $=id=>document.getElementById(id),esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,9),today=()=>{let d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`},fmt=d=>d?new Date(d+'T12:00:00').toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'}):'Never recorded',money=v=>Number(v).toLocaleString('en-US',{style:'currency',currency:'USD'});let toastTimer;function toast(t){$('toast').textContent=t;$('toast').hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').hidden=true,2500)}function save(){if(window.provisionCloudSave)return window.provisionCloudSave();try{localStorage.setItem(KEY,JSON.stringify(db));return true}catch{toast('Storage failed. Export a backup.');return false}}function update(){save();render()}function sections(){return db.sections.filter(s=>s.store==='grocery')}function storeItems(){return db.items.filter(i=>sections().some(s=>s.id===i.section))}function item(id){return db.items.find(i=>i.id===id)}function go(p){commitFocusedQuantity();page=p;query='';catalogQuery='';render();window.scrollTo(0,0)}function render(){ const gate=window.provisionGate?window.provisionGate():'<div class="panel">Checking sign-in…</div>'; if(gate){$('nav').innerHTML='';$('main').innerHTML=gate;return;} $('nav').innerHTML=[['list','☷','List'],['catalog','▦','Items'],['home','⌂','At home'],['history','◷','History'],['settings','⚙','Settings']].map(([p,icon,n])=>`<button class="${page===p?'on':''}" onclick="go('${p}')"><span>${icon}</span>${n}</button>`).join('');$('main').innerHTML=({list:listPage,catalog:catalogPage,home:homePage,history:historyPage,settings:settingsPage}[page])()}
 function itemVarieties(i){return Object.entries(i.varieties||{})}
@@ -125,7 +128,10 @@ function row(i){
       <small data-attribution>${esc(itemAttribution(i))}</small>
     </div>
     <label class="shopping-qty"><small>${esc(itemUom(i))}</small><input class="shopping-qty-input" type="number" min="0.01" step="any" inputmode="decimal" required aria-label="Quantity (${esc(itemUom(i))}) for ${esc(i.name)}" title="Edit quantity" value="${esc(listQuantity(i))}" data-item-id="${esc(i.id)}" data-saved-value="${esc(listQuantity(i))}" onchange="changeListQty('${i.id}',this)" onkeydown="quantityKey(event,this)"></label>
-    <button type="button" class="shopping-cart-button ${done?'in-cart':''}" aria-label="${done?'Return to shopping list':'Move to cart'}: ${esc(i.name)}" aria-pressed="${done}" title="${done?'Remove from cart':'Move to cart'}" onclick="toggleCart('${i.id}',this)"><svg class="cart-symbol" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M2.5 3.5h2l2.2 10.2a2 2 0 0 0 2 1.6h10a2 2 0 0 0 1.9-1.4l1.4-5.4H6"/><path d="M8 18h13"/><circle cx="9" cy="21" r="1.1"/><circle cx="19" cy="21" r="1.1"/></svg><span>${done?'In cart':'Move to cart'}</span></button>
+    <div class="shopping-item-actions">
+      <button type="button" class="shopping-remove" aria-label="Remove ${esc(i.name)} from grocery list" title="Remove from grocery list" onclick="removeListItem('${i.id}')">×</button>
+      <button type="button" class="shopping-cart-button ${done?'in-cart':''}" aria-label="${done?'Return to shopping list':'Move to cart'}: ${esc(i.name)}" aria-pressed="${done}" title="${done?'Remove from cart':'Move to cart'}" onclick="toggleCart('${i.id}',this)"><svg class="cart-symbol" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M2.5 3.5h2l2.2 10.2a2 2 0 0 0 2 1.6h10a2 2 0 0 0 1.9-1.4l1.4-5.4H6"/><path d="M8 18h13"/><circle cx="9" cy="21" r="1.1"/><circle cx="19" cy="21" r="1.1"/></svg><span>${done?'In cart':'Move to cart'}</span></button>
+    </div>
   </div>`;
 }
 function listEstimate(active){
@@ -166,6 +172,14 @@ function toggleCart(id,button){
   setItemStatus(i,adding?'cart':'needed');
   update();
   if(adding)animateItemToCart(icon,origin);
+}
+function removeListItem(id){
+  commitFocusedQuantity();
+  const record=shoppingRecord(id);
+  if(!record||record.state.status==='idle')return;
+  setItemStatus(record.state,'idle');
+  update();
+  toast(record.view.name+' removed from grocery list');
 }
 function animateItemToCart(icon,origin){
   const target=$('cart-animation-target');
