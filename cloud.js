@@ -244,7 +244,10 @@
     const owner = family.owner_id === user.id;
     return `<h3>Family</h3><div class="panel"><strong>${esc(family.name)}</strong><p class="muted">Signed in as ${esc(account.username)}</p>
     ${members.map(member=>`<div class="flex between rowgap"><span>${esc(member.username)}${member.user_id===family.owner_id?' · Admin':''}${member.status!=='approved'?' · '+esc(member.status):''}</span>${owner && member.user_id!==user.id?`<button class="btn" onclick="provisionRemoveMember('${member.user_id}')">Remove</button>`:''}</div>`).join('')}
-    ${owner?`<button class="btn primary wide rowgap" onclick="provisionInvite()">Generate invitation code</button>${invite?`<p>Single-use code · expires in 7 days</p><input class="search" readonly value="${esc(invite)}" onclick="this.select()">`:''}`:`<button class="btn wide rowgap" onclick="provisionRemoveMember('${user.id}')">Leave family</button>`}
+    ${owner?`<button id="family-invite-button" class="btn primary wide rowgap" onclick="provisionInvite()">Generate invitation code</button>
+    <small>Each new code replaces the previous unused family code.</small>
+    ${invite?`<label for="family-invitation-code">Invitation code (single-use, expires in 7 days)</label><input id="family-invitation-code" class="search" readonly value="${esc(invite)}" onclick="this.select()"><button class="btn wide rowgap" onclick="provisionCopyInvitation()">Copy invitation code</button>`:''}
+    `:`<button class="btn wide rowgap" onclick="provisionRemoveMember('${user.id}')">Leave family</button>`}
     <p id="cloud-status" class="muted" aria-live="polite">${esc(status)}</p>
     ${conflict?`<p>Another family member changed the list. Export a backup before choosing which version to use.</p><button class="btn wide rowgap" onclick="provisionResolve(false)">Use family copy</button><button class="btn wide rowgap" onclick="provisionResolve(true)">Keep this device’s copy</button>`:'<button class="btn wide rowgap" onclick="provisionSyncNow()">Sync now</button>'}
     <button class="btn wide rowgap" onclick="provisionSignOut()">Sign out</button></div>
@@ -362,7 +365,28 @@
     if (!uuid.test(code)) throw Error('Enter a valid invitation code.');
     await rpc('join_family',{invitation:code});
   });
-  window.provisionInvite = () => mutate(null, async () => { invite = await rpc('invite'); repaint(); });
+  window.provisionInvite = async () => {
+    if (!ready || !family) return;
+    if (busy) { toast('Sync in progress. Try again in a moment.'); return; }
+    const button=$('family-invite-button'), token=epoch, familyId=family.id;
+    if(button)button.disabled=true;
+    try {
+      await mutate(null, async () => {
+        const code=await rpc('invite');
+        if(token!==epoch || family?.id!==familyId)return;
+        invite=code;
+        repaint();
+      });
+    } finally {
+      if(button)button.disabled=false;
+    }
+  };
+  window.provisionCopyInvitation = async () => {
+    const field=$('family-invitation-code');
+    if(!field)return;
+    try { await navigator.clipboard.writeText(field.value); toast('Invitation code copied'); }
+    catch { field.select(); toast('Select and copy the invitation code'); }
+  };
   window.provisionRemoveMember = id => {
     if (!confirm(id===user.id?'Leave this family?':'Remove this member from your family?')) return;
     mutate(null, async () => { await rpc('remove_member',{member_id:id}); if(id===user.id) lock('Create or join a family'); });
